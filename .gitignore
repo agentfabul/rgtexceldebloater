@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-bench/
+bench/out/
+*.log
+.env
+.env.*
+!.env.example
+dist-check/

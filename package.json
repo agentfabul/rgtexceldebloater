@@ -1,0 +1,32 @@
+{
+  "name": "excel-debloater",
+  "version": "0.1.0",
+  "description": "Shrink bloated .xlsx/.xlsm workbooks without losing any value, formula or format.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": {
+    "node": ">=20.15"
+  },
+  "bin": {
+    "debloat": "dist/cli/debloat.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "bench": "tsc -p tsconfig.bench.json && node dist-bench/bench/run.js"
+  },
+  "dependencies": {
+    "saxes": "^6.0.0",
+    "yauzl": "^3.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/yauzl": "^3.4.0",
+    "fflate": "^0.8.3",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
