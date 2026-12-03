@@ -7,3 +7,4 @@ bench/out/
 .env.*
 !.env.example
 dist-check/
+release/

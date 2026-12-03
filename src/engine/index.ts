@@ -5,7 +5,7 @@
 export { analyzeWorkbook, debloatWorkbook } from './debloat.js';
 export { RULES, RULE_IDS, DEFAULT_RULES, resolveRules } from './rules.js';
 export type { RuleId, RuleInfo, RuleOptions } from './rules.js';
-export { assertSupportedExtension, SUPPORTED_EXTENSIONS } from './validate.js';
+export { assertSupportedExtension, assertWorkbookSignature, SUPPORTED_EXTENSIONS } from './validate.js';
 export {
   DebloatError,
   UnsupportedFileError,

@@ -5,6 +5,7 @@
   "type": "module",
   "license": "UNLICENSED",
   "private": true,
+  "main": "dist/desktop/main.js",
   "engines": {
     "node": ">=20.15"
   },
@@ -12,21 +13,70 @@
     "debloat": "dist/cli/debloat.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.build.json && tsc -p tsconfig.web.json",
+    "start": "node dist/server/index.js",
+    "desktop": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win --publish never",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts",
     "bench": "tsc -p tsconfig.bench.json && node dist-bench/bench/run.js"
   },
   "dependencies": {
+    "busboy": "^1.6.0",
+    "express": "^5.3.0",
+    "helmet": "^8.3.0",
     "saxes": "^6.0.0",
     "yauzl": "^3.4.0"
   },
   "devDependencies": {
+    "@types/busboy": "^1.5.5",
+    "@types/express": "^5.0.6",
     "@types/node": "^24.19.4",
+    "@types/supertest": "^7.2.1",
     "@types/yauzl": "^3.4.0",
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
     "fflate": "^0.8.3",
+    "playwright-core": "^1.65.2",
+    "supertest": "^7.3.2",
     "typescript": "^5.9.3",
     "vitest": "^3.2.7"
+  },
+  "build": {
+    "appId": "com.exceldebloater.desktop",
+    "productName": "Excel Debloater",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "!dist/**/*.map",
+      "!dist/**/*.d.ts",
+      "!dist/cli/**",
+      "web/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Excel-Debloater-Setup-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "shortcutName": "Excel Debloater"
+    },
+    "publish": null
   }
 }

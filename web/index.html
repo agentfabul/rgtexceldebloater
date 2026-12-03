@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Excel Debloater</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/styles.css" />
+    <script type="module" src="/js/web/main.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+          <rect x="3" y="3" width="26" height="26" rx="6" />
+          <path d="M10 11h12M10 16h8M10 21h4" />
+        </svg>
+        <div>
+          <h1 class="brand">Excel Debloater</h1>
+          <p class="tagline">Shrink bloated .xlsx and .xlsm files. Every value, formula and format is kept and verified.</p>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="container">
+      <p id="live" class="visually-hidden" aria-live="polite"></p>
+
+      <!-- 1. Upload -->
+      <section id="view-upload" class="card" aria-labelledby="upload-title">
+        <h2 id="upload-title" tabindex="-1">Choose a workbook</h2>
+        <label id="dropzone" class="dropzone" for="file-input">
+          <svg class="dropzone-icon" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+            <path d="M24 32V12M15 21l9-9 9 9" />
+            <path d="M8 30v8a2 2 0 0 0 2 2h28a2 2 0 0 0 2-2v-8" />
+          </svg>
+          <span class="dropzone-title">Drag and drop an Excel file here</span>
+          <span class="dropzone-sub">or <span class="link-like">browse your computer</span></span>
+          <span class="dropzone-hint" id="upload-hint">.xlsx or .xlsm, up to 500 MB</span>
+          <input id="file-input" class="visually-hidden" type="file" accept=".xlsx,.xlsm" aria-describedby="upload-hint upload-error" />
+        </label>
+        <p id="upload-error" class="alert alert-error" role="alert" hidden></p>
+        <ul class="assurances">
+          <li>Nothing changes until you choose which clean-ups to apply.</li>
+          <li>Your original file is never modified; you download a new copy.</li>
+          <li id="storage-assurance">Files are deleted from the server 30 minutes after processing.</li>
+        </ul>
+      </section>
+
+      <!-- 2. Working (upload, analysis, debloat progress) -->
+      <section id="view-working" class="card" aria-labelledby="working-title" hidden>
+        <h2 id="working-title" tabindex="-1">Uploading</h2>
+        <p id="working-file" class="file-name"></p>
+        <div class="progress-block">
+          <div class="progress-row">
+            <span id="working-step">Uploading</span>
+            <span id="working-percent" class="num">0%</span>
+          </div>
+          <progress id="working-progress" max="100" value="0" aria-labelledby="working-step"></progress>
+        </div>
+        <div class="actions">
+          <button id="working-cancel" type="button" class="btn btn-secondary">Cancel</button>
+        </div>
+      </section>
+
+      <!-- 3. Analysis + rule toggles -->
+      <section id="view-analysis" class="card" aria-labelledby="analysis-title" hidden>
+        <div class="view-head">
+          <h2 id="analysis-title" tabindex="-1">Why is this file big?</h2>
+          <p id="analysis-file" class="file-name"></p>
+        </div>
+        <dl id="analysis-stats" class="stats"></dl>
+        <p id="analysis-verdict" class="verdict"></p>
+
+        <h3>Sheets: declared rows vs rows with data</h3>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Sheets">
+          <table id="sheets-table" class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Sheet</th>
+                <th scope="col" class="num">Declared rows</th>
+                <th scope="col" class="num">Rows with data</th>
+                <th scope="col" class="num">Empty rows below data</th>
+                <th scope="col" class="num">Removable empty cells</th>
+                <th scope="col" class="num">Sheet XML</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <h3>Largest parts of the file</h3>
+        <p class="hint">Sizes inside the file before compression.</p>
+        <ul id="parts-list" class="bars"></ul>
+
+        <div id="analysis-risks"></div>
+
+        <form id="rules-form" class="rules-form">
+          <fieldset>
+            <legend><h3>Clean-ups to apply</h3></legend>
+            <div id="rules-list" class="rules"></div>
+          </fieldset>
+          <div class="actions">
+            <button id="debloat-btn" type="submit" class="btn btn-primary">Debloat</button>
+            <button id="rules-reset" type="button" class="btn btn-link">Reset to defaults</button>
+            <span class="spacer"></span>
+            <button id="analysis-start-over" type="button" class="btn btn-secondary">Choose another file</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 4. Result -->
+      <section id="view-result" class="card" aria-labelledby="result-title" hidden>
+        <p id="verified-badge" class="badge-verified">
+          <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 10.5l3.2 3.2L15 7" /></svg>
+          Verified: all values and formulas identical
+        </p>
+        <h2 id="result-title" tabindex="-1">Your file is smaller</h2>
+        <p id="result-file" class="file-name"></p>
+        <dl id="result-kpis" class="kpis"></dl>
+        <p id="verified-detail" class="hint"></p>
+        <div class="actions">
+          <a id="download-link" class="btn btn-primary" href="#" download>Download</a>
+          <button id="result-change" type="button" class="btn btn-secondary">Change clean-ups</button>
+          <span class="spacer"></span>
+          <button id="result-new" type="button" class="btn btn-secondary">Debloat another file</button>
+        </div>
+        <p id="result-expiry" class="hint"></p>
+
+        <div id="result-notices"></div>
+
+        <h3>What was removed</h3>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Removed per sheet">
+          <table id="result-table" class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Sheet</th>
+                <th scope="col" class="num">Rows removed</th>
+                <th scope="col" class="num">Empty cells removed</th>
+                <th scope="col" class="num">Ranges trimmed</th>
+                <th scope="col">Used range</th>
+                <th scope="col" class="num">Sheet XML</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <ul id="result-extras" class="plain-list"></ul>
+        <div id="result-risks"></div>
+      </section>
+
+      <!-- 5. Error -->
+      <section id="view-error" class="card" aria-labelledby="error-title" hidden>
+        <h2 id="error-title" tabindex="-1">Something went wrong</h2>
+        <p id="error-file" class="file-name"></p>
+        <div class="alert alert-error">
+          <p id="error-message"></p>
+          <p id="error-help" class="hint"></p>
+        </div>
+        <div class="actions">
+          <button id="error-retry" type="button" class="btn btn-primary">Choose another file</button>
+        </div>
+      </section>
+
+      <!-- History (localStorage) -->
+      <section id="history" class="card" aria-labelledby="history-title">
+        <div class="view-head">
+          <h2 id="history-title">History</h2>
+          <button id="history-clear" type="button" class="btn btn-link" hidden>Clear history</button>
+        </div>
+        <p id="history-empty" class="hint">Files you debloat appear here. History is stored only in this browser.</p>
+        <ul id="history-list" class="history"></ul>
+      </section>
+    </main>
+
+    <noscript><p class="container">Excel Debloater needs JavaScript to run.</p></noscript>
+  </body>
+</html>

@@ -1,0 +1,190 @@
+openapi: 3.1.0
+info:
+  title: Excel Debloater API
+  version: 0.2.0
+  description: |
+    Upload a bloated .xlsx/.xlsm, inspect the analysis, choose rules, and download a verified,
+    smaller copy. Processing runs in a child process; poll `GET /api/jobs/{id}` for progress.
+    Jobs and their files are deleted 30 minutes after they finish (`expiresAt`).
+    No authentication in Phase 2: the server binds to 127.0.0.1 and job ids are random UUIDs.
+servers:
+  - url: http://127.0.0.1:3000
+paths:
+  /health:
+    get:
+      summary: Liveness check
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { status: { const: ok } } } } }
+  /api/rules:
+    get:
+      summary: The debloat rules, their defaults and warnings
+      responses:
+        '200':
+          description: Rule metadata
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/RuleInfo' } }
+  /api/jobs:
+    post:
+      summary: Upload a workbook and start its analysis
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary, description: '.xlsx or .xlsm, at most MAX_UPLOAD_MB (default 500 MB)' }
+      responses:
+        '202':
+          description: Stored; analysis queued
+          headers: { Location: { schema: { type: string }, description: '/api/jobs/{id}' } }
+          content: { application/json: { schema: { $ref: '#/components/schemas/JobRef' } } }
+        '400': { $ref: '#/components/responses/Error', description: 'NO_FILE, INVALID_REQUEST, UPLOAD_ABORTED' }
+        '413': { $ref: '#/components/responses/Error', description: 'FILE_TOO_LARGE' }
+        '415': { $ref: '#/components/responses/Error', description: 'UNSUPPORTED_FORMAT (extension, legacy .xls), INVALID_REQUEST (not multipart)' }
+        '422': { $ref: '#/components/responses/Error', description: 'CORRUPT_FILE, PASSWORD_PROTECTED' }
+        '503': { $ref: '#/components/responses/Error', description: 'SERVER_BUSY (MAX_JOBS reached)' }
+  /api/jobs/{id}:
+    parameters: [{ $ref: '#/components/parameters/JobId' }]
+    get:
+      summary: Job status and progress; includes the result once done
+      responses:
+        '200':
+          description: Job status
+          content: { application/json: { schema: { $ref: '#/components/schemas/JobStatus' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      summary: Cancel any running work and delete the job and all its files
+      responses:
+        '204': { description: Deleted }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /api/jobs/{id}/analysis:
+    parameters: [{ $ref: '#/components/parameters/JobId' }]
+    get:
+      summary: Why the file is big (read-only; available from status `analyzed` on)
+      responses:
+        '200':
+          description: Per-sheet declared vs real rows, empty cells, largest parts, ranges at risk
+          content: { application/json: { schema: { $ref: '#/components/schemas/WorkbookAnalysis' } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Error', description: 'JOB_NOT_READY' }
+  /api/jobs/{id}/debloat:
+    parameters: [{ $ref: '#/components/parameters/JobId' }]
+    post:
+      summary: Start (or re-run) the debloat with the chosen rules
+      description: Allowed when the analysis succeeded and nothing is running. Omitted rules use their defaults.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                rules:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    TRAILING_EMPTY_ROWS: { type: boolean }
+                    EMPTY_STYLED_CELLS: { type: boolean }
+                    ROW_SPANS: { type: boolean }
+                    DIMENSION: { type: boolean }
+                    RANGE_TRIMMING: { type: boolean }
+                    CALC_CHAIN: { type: boolean }
+                    METADATA: { type: boolean }
+      responses:
+        '202':
+          description: Queued
+          content: { application/json: { schema: { $ref: '#/components/schemas/JobRef' } } }
+        '400': { $ref: '#/components/responses/Error', description: 'VALIDATION_ERROR, INVALID_JSON' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Error', description: 'JOB_BUSY, JOB_NOT_READY' }
+  /api/jobs/{id}/download:
+    parameters: [{ $ref: '#/components/parameters/JobId' }]
+    get:
+      summary: Download the verified output as `<originalName>_debloated.xlsx` (or .xlsm)
+      responses:
+        '200':
+          description: The workbook
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }
+            application/vnd.ms-excel.sheet.macroEnabled.12: { schema: { type: string, format: binary } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Error', description: 'JOB_NOT_READY (not done, or verification did not pass)' }
+components:
+  parameters:
+    JobId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Error:
+      description: Error
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NotFound:
+      description: JOB_NOT_FOUND (unknown, expired or deleted)
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+    JobRef:
+      type: object
+      required: [jobId]
+      properties: { jobId: { type: string, format: uuid } }
+    RuleInfo:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        defaultEnabled: { type: boolean }
+        warning: { type: string }
+    JobStatus:
+      type: object
+      required: [id, status, stage, progress]
+      properties:
+        id: { type: string, format: uuid }
+        status: { enum: [queued, analyzing, analyzed, processing, verifying, done, failed] }
+        stage: { enum: [analysis, debloat] }
+        progress: { type: integer, minimum: 0, maximum: 100, description: Percent within the current stage }
+        fileName: { type: string }
+        inputBytes: { type: integer }
+        rules: { type: [object, 'null'], description: Effective rules of the last debloat run }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        expiresAt: { type: [string, 'null'], format: date-time }
+        error:
+          type: object
+          description: 'Present when failed. Codes: CORRUPT_FILE, PASSWORD_PROTECTED, UNSUPPORTED_FORMAT, INTEGRITY_FAILED, LIMIT_EXCEEDED, TIMEOUT, WORKER_CRASHED, INTERNAL_ERROR'
+          properties: { code: { type: string }, message: { type: string } }
+        result:
+          type: object
+          description: Present when done. The engine's DebloatResult without `analysis` (see src/engine/types.ts).
+    WorkbookAnalysis:
+      type: object
+      description: The engine's WorkbookAnalysis (see src/engine/types.ts).
+      properties:
+        fileBytes: { type: integer }
+        macroEnabled: { type: boolean }
+        totalUncompressedBytes: { type: integer }
+        sheets: { type: array, items: { type: object } }
+        largestParts: { type: array, items: { type: object } }
+        hasCalcChain: { type: boolean }
+        hasThumbnail: { type: boolean }
+        rangesAtRisk: { type: array, items: { type: object } }
