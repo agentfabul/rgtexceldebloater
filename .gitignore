@@ -1,10 +1,56 @@
+# Dependencies and build output
 node_modules/
 dist/
 dist-bench/
+dist-check/
+release/
 bench/out/
+*.tsbuildinfo
+*.tgz
+
+# Test and coverage output
+coverage/
+test-results/
+playwright-report/
+
+# Logs
 *.log
+
+# Secrets and credentials (environment files, keys, code-signing certificates)
 .env
 .env.*
 !.env.example
-dist-check/
-release/
+*.pem
+*.key
+*.pfx
+*.p12
+*.cer
+*.crt
+credentials*.json
+secrets*.json
+.npmrc
+
+# Spreadsheets: real workbooks may hold private data. Tests generate their own
+# workbooks in code, so none belong in the repo.
+*.xlsx
+*.xlsm
+*.xlsb
+*.xls
+*.xltx
+*.xltm
+*.ods
+*.csv
+~$*
+
+# Claude Code: personal settings and notes
+.claude/settings.local.json
+CLAUDE.local.md
+graphify-out/
+
+# Editors and operating system
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
